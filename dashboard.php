@@ -1,156 +1,183 @@
 <?php
 session_start();
 
-// Pastikan user sudah login
+// Jika belum login
 if (!isset($_SESSION['username'])) {
     header("Location: login.php");
-    exit();
+    exit;
 }
 
-// Data produk
-$barang = [
-    ["B001", "Sikat Gigi", 5000],
-    ["B002", "Sampo", 12000],
-    ["B003", "tisu basah", 8000],
-    ["B004", "gayung", 7000],
-    ["B005", "sabun mandi", 15000],
-];
 
-$beli = [];
-$jumlah = [];
-$total = [];
 
-// Loop acak pembelian
-foreach ($barang as $i => $data) {
-    $kode  = $data[0];
-    $nama  = $data[1];
-    $harga = $data[2];
+// Tambah barang ke keranjang
+if (isset($_POST['tambah'])) {
+    $kode = $_POST['kode'];
+    $nama = $_POST['nama'];
+    $harga = $_POST['harga'];
+    $jumlah = $_POST['jumlah'];
 
-    $beli[$i] = rand(0, 1);
-    if ($beli[$i] == 1) {
-        $jumlah[$i] = rand(1, 5);
-        $total[$i]  = $harga * $jumlah[$i];
-    } else {
-        $jumlah[$i] = 0;
-        $total[$i]  = 0;
+    $total = $harga * $jumlah;
+
+    $_SESSION['keranjang'][] = [
+        'kode' => $kode,
+        'nama' => $nama,
+        'harga' => $harga,
+        'jumlah' => $jumlah,
+        'total' => $total
+    ];
+}
+
+// Kosongkan keranjang
+if (isset($_POST['clear'])) {
+    unset($_SESSION['keranjang']);
+}
+
+// Hitung total
+$totalBelanja = 0;
+if (isset($_SESSION['keranjang'])) {
+    foreach ($_SESSION['keranjang'] as $b) {
+        $totalBelanja += $b['total'];
     }
 }
 
-// Jika semua 0 → paksa beli 1 barang
-if (array_sum($beli) == 0) {
-    $i = array_rand($barang);
-    $beli[$i] = 1;
-    $jumlah[$i] = rand(1, 5);
-    $total[$i] = $barang[$i][2] * $jumlah[$i];
-}
+$diskon = $totalBelanja * 0.5;
+$totalBayar = $totalBelanja - $diskon;
+
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <title>POLGAN MART</title>
-
-    <style>
-        body {
-            font-family: 'Inter', Arial, sans-serif;
-            background: #f1f4f9;
-            margin: 0;
-            padding: 0;
-        }
-
-        .header-top {
-            display: flex;
-            justify-content: flex-end;
-            padding: 20px;
-        }
-
-        .header-top p {
-            margin: 0 20px 0 0;
-            color: #333;
-            font-size: 15px;
-            font-weight: 600;
-        }
-
-        .logout-btn {
-            padding: 10px 15px;
-            background: #eee;
-            border-radius: 10px;
-            border: 1px solid #ccc;
-            text-decoration: none;
-            color: #333;
-        }
-
-        .logout-btn:hover {
-            background: #ddd;
-        }
-
-        .container {
-            width: 90%;
-            max-width: 900px;
-            margin: 20px auto;
-            background: #fff;
-            padding: 30px;
-            border-radius: 18px;
-            box-shadow: 0px 4px 18px rgba(0,0,0,0.07);
-        }
-
-        h2 {
-            text-align: center;
-            font-size: 28px;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-
-        h3 {
-            margin-top: 30px;
-            text-align: center;
-            font-size: 20px;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 25px;
-            font-size: 15px;
-        }
-
-        table th {
-            background: #f7f9fc;
-            font-weight: 700;
-            padding: 12px;
-            border-bottom: 2px solid #ececec;
-            text-align: left;
-        }
-
-        table td {
-            padding: 12px;
-            border-bottom: 1px solid #efefef;
-        }
-
-        table tr:hover {
-            background-color: #fafafa;
-        }
-
-        .total-row td {
-            font-weight: bold;
-            padding: 12px;
-        }
-    </style>
+<meta charset="UTF-8">
+<title>Dashboard Penjualan</title>
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: #eef1f7;
+    margin:0;
+    padding:0;
+}
+.navbar{
+    display:flex;
+    justify-content:space-between;
+    padding:20px;
+    background:white;
+    box-shadow:0 2px 4px rgba(0,0,0,0.1);
+}
+.container{
+    width:80%;
+    margin:30px auto;
+    background:white;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+input,button{
+    padding:12px;
+    width:100%;
+    margin-top:5px;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+button{
+    width:auto;
+    background:#0d6efd;
+    color:white;
+    border:none;
+    cursor:pointer;
+    margin-right:10px;
+}
+button:hover{
+    opacity:0.8;
+}
+table{
+    width:100%;
+    margin-top:20px;
+    border-collapse:collapse;
+}
+table th, table td{
+    border-bottom:1px solid #ddd;
+    padding:10px;
+    text-align:left;
+}
+.total-row{
+    font-weight:bold;
+    text-align:right;
+}
+</style>
 </head>
 
 <body>
 
-<div class="header-top">
-    <p>Selamat datang, <?= $_SESSION['username']; ?>!</p>
-    <a class="logout-btn" href="logout.php">Logout</a>
+<div class="navbar">
+    <div><strong>--POLGAN MART--</strong><br><small>Sistem Penjualan Sederhana</small></div>
+    <div>
+        Selamat datang, <strong><?= $_SESSION['username'] ?></strong>  
+        <form method="post" action="logout.php" style="display:inline;">
+            <button style="background:#dc3545; color:white;">Logout</button>
+        </form>
+    </div>
 </div>
 
 <div class="container">
+   <h3>Input Barang</h3>
 
-    <h2>--POLGAN MART--</h2>
-    <hr>
+<form method="post">
 
-    <h3>Daftar Pembelian</h3>
+    <label>Kode Barang</label>
+    <input type="text" name="kode" list="kodelist" id="kode" placeholder="Masukan Kode Barang" required>
+
+    <datalist id="kodelist">
+        <option value="B001">B001</option>
+        <option value="B002">B002</option>
+        <option value="B003">B003</option>
+    </datalist>
+
+    <label>Nama Barang</label>
+    <input type="text" name="nama" id="nama" autocomplete="off" placeholder="Masukan Nama Barang" required>
+
+    <label>Harga</label>
+    <input type="number" name="harga" id="harga" autocomplete="off" placeholder="Masukan Harga" required>
+
+    <label>Jumlah</label>
+    <input type="number" name="jumlah" autocomplete="off" placeholder="Masukan Jumlah" required>
+
+    <br><br>
+        <button type="submit" name="tambah">Tambahkan</button>
+        <button type="reset" style="background:#6c757d;">Batal</button>
+</form>
+
+<script>
+    // Data barang (bisa kamu tambah sendiri)
+    const barangData = {
+        "B001": { nama: "Semangka", harga: 3000 },
+        "B002": { nama: "Apel", harga: 5000 },
+        "B003": { nama: "Jeruk", harga: 4000 }
+    };
+
+    const kodeInput = document.getElementById("kode");
+    const namaInput = document.getElementById("nama");
+    const hargaInput = document.getElementById("harga");
+
+    // Saat kode barang dipilih → otomatis isi nama & harga
+    kodeInput.addEventListener("input", function () {
+        const kode = this.value;
+
+        if (barangData[kode]) {
+            namaInput.value = barangData[kode].nama;
+            hargaInput.value = barangData[kode].harga;
+        } else {
+            // Jika kode tidak ada dalam list, kosongkan lagi
+            namaInput.value = "";
+            hargaInput.value = "";
+        }
+    });
+</script>
+
+
+        
+    
+
+    <h3 style="text-align:center; margin-top:40px;">Daftar Pembelian</h3>
 
     <table>
         <tr>
@@ -161,61 +188,37 @@ if (array_sum($beli) == 0) {
             <th>Total</th>
         </tr>
 
-        <?php
-        $grandtotal = 0;
-
-        foreach ($barang as $i => $data) {
-            if ($beli[$i] == 1) {
-                $kode  = $data[0];
-                $nama  = $data[1];
-                $harga = $data[2];
-                ?>
-
-                <tr>
-                    <td><?= $kode ?></td>
-                    <td><?= $nama ?></td>
-                    <td>Rp <?= number_format($harga, 0, ',', '.') ?></td>
-                    <td><?= $jumlah[$i] ?></td>
-                    <td>Rp <?= number_format($total[$i], 0, ',', '.') ?></td>
-                </tr>
-
-                <?php
-                $grandtotal += $total[$i];
-            }
-        }
-
-        /* ================================
-           PERHITUNGAN DISKON
-        ==================================*/
-        if ($grandtotal < 50000) {
-            $diskon_persen = 5;
-        } elseif ($grandtotal <= 100000) {
-            $diskon_persen = 10;
-        } else {
-            $diskon_persen = 15;
-        }
-
-        $diskon = ($grandtotal * $diskon_persen) / 100;
-        $total_bayar = $grandtotal - $diskon;
-        ?>
+        <?php if (!empty($_SESSION['keranjang'])): ?>
+            <?php foreach ($_SESSION['keranjang'] as $b): ?>
+            <tr>
+                <td><?= $b['kode'] ?></td>
+                <td><?= $b['nama'] ?></td>
+                <td>Rp <?= number_format($b['harga'],0,',','.') ?></td>
+                <td><?= $b['jumlah'] ?></td>
+                <td>Rp <?= number_format($b['total'],0,',','.') ?></td>
+            </tr>
+            <?php endforeach; ?>
+        <?php endif; ?>
 
         <tr class="total-row">
-            <td colspan="4" align="right">Total Belanja :</td>
-            <td>Rp <?= number_format($grandtotal, 0, ',', '.') ?></td>
+            <td colspan="4">Total Belanja</td>
+            <td>Rp <?= number_format($totalBelanja,0,',','.') ?></td>
         </tr>
 
         <tr class="total-row">
-            <td colspan="4" align="right">Diskon (<?= $diskon_persen ?>%) :</td>
-            <td>- Rp <?= number_format($diskon, 0, ',', '.') ?></td>
+            <td colspan="4">Diskon (5%)</td>
+            <td>Rp <?= number_format($diskon,0,',','.') ?></td>
         </tr>
 
         <tr class="total-row">
-            <td colspan="4" align="right"><b>Total Bayar :</b></td>
-            <td><b>Rp <?= number_format($total_bayar, 0, ',', '.') ?></b></td>
+            <td colspan="4">Total Bayar</td>
+            <td>Rp <?= number_format($totalBayar,0,',','.') ?></td>
         </tr>
-
     </table>
 
+    <form method="post">
+        <button name="clear" style="background:#dc3545; margin-top:20px;">Kosongkan Keranjang</button>
+    </form>
 </div>
 
 </body>
